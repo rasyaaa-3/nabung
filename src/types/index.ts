@@ -70,6 +70,7 @@ export interface ChatMessage {
   id: string;
   role: ChatRole;
   content: string;
+  actions?: string[];
   timestamp: number;
 }
 

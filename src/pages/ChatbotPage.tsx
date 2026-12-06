@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Trash2, Loader2 } from 'lucide-react';
+import { Send, Trash2, Loader2, Check } from 'lucide-react';
 import { useChatStore } from '../stores/useChatStore';
 import { sendChatMessage } from '../services/gemini';
 
 const QUICK_QUESTIONS = [
   'Analisis pengeluaran bulan ini',
-  'Tips supaya bisa nabung lebih banyak',
-  'Apakah keuangan saya sehat?',
+  'Catat uang bulanan masuk 1,5jt hari ini',
+  'Atur budget hobi 400rb bulan ini',
 ];
 
 export default function ChatbotPage() {
@@ -32,7 +32,7 @@ export default function ChatbotPage() {
 
     try {
       const reply = await sendChatMessage(msg, historySnapshot);
-      addMessage('assistant', reply);
+      addMessage('assistant', reply.text, reply.actions);
     } catch {
       addMessage('assistant', 'Terjadi kesalahan. Coba lagi.');
     } finally {
@@ -125,6 +125,16 @@ export default function ChatbotPage() {
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{msg.content}</p>
+                  {msg.actions && msg.actions.length > 0 && (
+                    <ul className="mt-3 space-y-1 border-t border-border pt-2.5 text-xs text-text-secondary">
+                      {msg.actions.map((action, idx) => (
+                        <li key={idx} className="flex items-center gap-1.5">
+                          <Check size={13} className="shrink-0 text-accent" />
+                          <span>{action}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             ))}

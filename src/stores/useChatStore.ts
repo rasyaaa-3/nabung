@@ -7,7 +7,11 @@ interface ChatState {
   messages: ChatMessage[];
   isLoading: boolean;
   apiKey: string;
-  addMessage: (role: ChatMessage['role'], content: string) => void;
+  addMessage: (
+    role: ChatMessage['role'],
+    content: string,
+    actions?: string[]
+  ) => void;
   setLoading: (loading: boolean) => void;
   setApiKey: (key: string) => void;
   clearMessages: () => void;
@@ -20,11 +24,12 @@ export const useChatStore = create<ChatState>()(
       isLoading: false,
       apiKey: '',
 
-      addMessage: (role, content) => {
+      addMessage: (role, content, actions) => {
         const msg: ChatMessage = {
           id: generateId(),
           role,
           content,
+          ...(actions && actions.length > 0 ? { actions } : {}),
           timestamp: Date.now(),
         };
         set((state) => ({
