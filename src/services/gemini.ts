@@ -16,10 +16,47 @@ Aturan:
 - Jangan gunakan emoji berlebihan`;
 
 const GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
   'gemini-2.5-flash',
-  'gemini-2.0-flash',
-  'gemini-2.5-flash-lite',
 ];
+
+interface GeminiModelInfo {
+  name: string;
+  supportedGenerationMethods?: string[];
+}
+
+async function discoverFallbackModel(apiKey: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const models: GeminiModelInfo[] = Array.isArray(data?.models) ? data.models : [];
+
+    const candidates = models
+      .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+      .map((m) => m.name.replace(/^models\//, ''))
+      .filter(
+        (name) =>
+          name.startsWith('gemini-') &&
+          !name.includes('embedding') &&
+          !name.includes('tts') &&
+          !name.includes('image') &&
+          !GEMINI_MODELS.includes(name)
+      );
+
+    const flashCandidate =
+      candidates.find((n) => n.includes('flash-lite')) ||
+      candidates.find((n) => n.includes('flash')) ||
+      candidates[0];
+
+    return flashCandidate || null;
+  } catch {
+    return null;
+  }
+}
 
 function buildContext(): string {
   const txStore = useTransactionStore.getState();
@@ -100,7 +137,7 @@ export async function sendChatMessage(
   let lastErrorMessage = '';
 
   try {
-    for (const model of GEMINI_MODELS) {
+    const callModel = async (model: string) => {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
@@ -115,7 +152,7 @@ export async function sendChatMessage(
         const text =
           data?.candidates?.[0]?.content?.parts?.[0]?.text ||
           'Maaf, tidak bisa memproses jawaban.';
-        return text;
+        return { ok: true as const, text };
       }
 
       lastStatus = res.status;
@@ -127,12 +164,21 @@ export async function sendChatMessage(
         lastErrorMessage = errText;
       }
       console.error(`Gemini API error (${model}, ${res.status}):`, lastErrorMessage);
+      return { ok: false as const, status: res.status };
+    };
 
-      // Retry with next model only if model is not found / unavailable
-      if (res.status === 404) {
-        continue;
+    for (const model of GEMINI_MODELS) {
+      const result = await callModel(model);
+      if (result.ok) return result.text;
+      if (result.status !== 404) break;
+    }
+
+    if (lastStatus === 404) {
+      const discovered = await discoverFallbackModel(apiKey);
+      if (discovered) {
+        const result = await callModel(discovered);
+        if (result.ok) return result.text;
       }
-      break;
     }
 
     if (lastStatus === 400 || lastStatus === 401 || lastStatus === 403) {
