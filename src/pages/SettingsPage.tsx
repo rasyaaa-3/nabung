@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Check, Copy, RefreshCw, Smartphone } from 'lucide-react';
 import { useChatStore } from '../stores/useChatStore';
 import { useTransactionStore } from '../stores/useTransactionStore';
@@ -15,9 +15,7 @@ import {
 import { recordDeletions } from '../services/syncTombstones';
 
 export default function SettingsPage() {
-  const { apiKey, setApiKey, clearMessages } = useChatStore();
-  const [keyInput, setKeyInput] = useState(apiKey);
-  const [saved, setSaved] = useState(false);
+  const { clearMessages } = useChatStore();
 
   const syncEnabled = useSyncStore((state) => state.enabled);
   const roomCode = useSyncStore((state) => state.roomCode);
@@ -54,13 +52,6 @@ export default function SettingsPage() {
       : syncStatus === 'error'
         ? 'bg-danger'
         : 'bg-accent';
-
-  const handleSaveKey = (e: React.FormEvent) => {
-    e.preventDefault();
-    setApiKey(keyInput.trim());
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
 
   const handleCreateSyncCode = () => {
     enableSync(generateRoomCode());
@@ -166,49 +157,13 @@ export default function SettingsPage() {
       <section className="mb-10">
         <h2 className="section-title">Chatbot AI</h2>
         <div className="rounded-md border border-border bg-surface p-5">
-          <form onSubmit={handleSaveKey}>
-            <label
-              htmlFor="gemini-key"
-              className="block text-sm font-medium text-text-primary mb-2"
-            >
-              Gemini API Key
-            </label>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                id="gemini-key"
-                type="password"
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-                placeholder="Masukkan API key..."
-                className="flex-1 rounded-md border border-border px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
-              />
-              <button
-                type="submit"
-                className="flex items-center justify-center gap-1.5 rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-              >
-                {saved ? (
-                  <>
-                    <Check size={15} />
-                    Tersimpan
-                  </>
-                ) : (
-                  'Simpan'
-                )}
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-text-tertiary">
-              Dapatkan API key gratis di{' '}
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-accent-hover underline"
-              >
-                aistudio.google.com
-              </a>
-              . Key hanya disimpan di browser kamu.
-            </p>
-          </form>
+          <p className="text-sm font-medium text-text-primary">
+            AI sudah aktif
+          </p>
+          <p className="mt-1 text-xs text-text-tertiary">
+            Fitur chatbot sudah disiapkan oleh admin. Kamu bisa langsung pakai
+            halaman Chatbot tanpa memasukkan API key.
+          </p>
         </div>
       </section>
 
@@ -311,7 +266,7 @@ export default function SettingsPage() {
               </p>
               <p className="mt-1 text-xs text-text-tertiary">
                 Transaksi, anggaran, dan wishlist akan tersimpan di cloud dan
-                digabung otomatis antara laptop dan HP. Chat & API key tetap
+                digabung otomatis antara laptop dan HP. Riwayat chat tetap
                 hanya di perangkat masing-masing.
               </p>
 

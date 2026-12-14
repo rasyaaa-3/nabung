@@ -1,4 +1,4 @@
-import { useBudgetStore } from '../stores/useBudgetStore';
+﻿import { useBudgetStore } from '../stores/useBudgetStore';
 import { useChatStore } from '../stores/useChatStore';
 import { useTransactionStore } from '../stores/useTransactionStore';
 import { useWishlistStore } from '../stores/useWishlistStore';
@@ -30,6 +30,8 @@ const GEMINI_MODELS = [
   'gemini-2.5-flash',
 ];
 
+const API_ENDPOINT = '/api/gemini';
+
 interface GeminiModelInfo {
   name: string;
   supportedGenerationMethods?: string[];
@@ -58,14 +60,62 @@ export interface ChatReply {
   actions: string[];
 }
 
-async function discoverFallbackModel(apiKey: string): Promise<string | null> {
+function getErrorMessage(data: unknown, fallback: string): string {
+  if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    const nested = obj.error as Record<string, unknown> | undefined;
+    if (typeof nested?.message === 'string') return nested.message;
+    if (typeof obj.message === 'string') return obj.message;
+    if (typeof obj.error === 'string') return obj.error;
+  }
+  return fallback;
+}
+
+async function postToProxy<T>(body: unknown): Promise<{
+  ok: boolean;
+  status: number;
+  data: T | null;
+  message: string;
+}> {
+  const res = await fetch(API_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  const text = await res.text();
+  let data: T | null = null;
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const models: GeminiModelInfo[] = Array.isArray(data?.models) ? data.models : [];
+    data = text ? (JSON.parse(text) as T) : null;
+  } catch {
+    // Keep raw text as message fallback.
+  }
+
+  if (!res.ok) {
+    return {
+      ok: false,
+      status: res.status,
+      data,
+      message: getErrorMessage(data, text || `HTTP ${res.status}`),
+    };
+  }
+
+  return { ok: true, status: res.status, data, message: '' };
+}
+
+async function discoverFallbackModel(): Promise<string | null> {
+  try {
+    const res = await postToProxy<{ models?: GeminiModelInfo[] } | GeminiModelInfo[]>({
+      action: 'listModels',
+    });
+    if (!res.ok || !res.data) return null;
+
+    const raw = res.data as { models?: GeminiModelInfo[] } | GeminiModelInfo[];
+    const models: GeminiModelInfo[] = Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw.models)
+        ? raw.models
+        : [];
 
     const candidates = models
       .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
@@ -152,14 +202,6 @@ export async function sendChatMessage(
   previousMessages?: ChatMessage[]
 ): Promise<ChatReply> {
   const store = useChatStore.getState();
-  const apiKey = store.apiKey.trim();
-
-  if (!apiKey) {
-    return {
-      text: 'API key belum diatur. Masuk ke Pengaturan untuk memasukkan Gemini API key kamu.',
-      actions: [],
-    };
-  }
 
   const baseHistory = previousMessages ?? store.messages.slice(0, -1);
   const contents: GeminiContent[] = [
@@ -192,29 +234,11 @@ export async function sendChatMessage(
       },
     };
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }
-    );
-
-    if (!res.ok) {
-      const errText = await res.text();
-      let message = errText;
-      try {
-        const parsed = JSON.parse(errText);
-        message = parsed?.error?.message || errText;
-      } catch {
-        // Keep raw error text
-      }
-      return { ok: false as const, status: res.status, message };
-    }
-
-    const data = await res.json();
-    return { ok: true as const, data };
+    return postToProxy<Record<string, unknown>>({
+      action: 'generate',
+      model,
+      payload,
+    });
   };
 
   let activeModel: string | null = null;
@@ -228,7 +252,7 @@ export async function sendChatMessage(
 
     for (const model of GEMINI_MODELS) {
       const res = await requestWithModel(model, contents);
-      if (res.ok) {
+      if (res.ok && res.data) {
         activeModel = model;
         firstResponse = res.data;
         break;
@@ -240,10 +264,10 @@ export async function sendChatMessage(
     }
 
     if (!activeModel && lastStatus === 404) {
-      const discovered = await discoverFallbackModel(apiKey);
+      const discovered = await discoverFallbackModel();
       if (discovered) {
         const res = await requestWithModel(discovered, contents);
-        if (res.ok) {
+        if (res.ok && res.data) {
           activeModel = discovered;
           firstResponse = res.data;
         } else {
@@ -254,21 +278,33 @@ export async function sendChatMessage(
     }
 
     if (!activeModel || !firstResponse) {
+      if (lastStatus === 501 || lastErrorMessage.includes('NO_SERVER_KEY')) {
+        return {
+          text: 'Fitur AI belum dikonfigurasi di server. Admin perlu menambahkan GEMINI_API_KEY di environment Vercel.',
+          actions: [],
+        };
+      }
       if (lastStatus === 400 || lastStatus === 401 || lastStatus === 403) {
         if (lastErrorMessage.toLowerCase().includes('api key')) {
           return {
-            text: 'API key tidak valid. Periksa kembali API key kamu di halaman Pengaturan.',
+            text: 'API key Gemini di server tidak valid. Hubungi admin untuk memperbaikinya.',
             actions: [],
           };
         }
         return {
-          text: `Akses ditolak (${lastStatus}): ${lastErrorMessage}`,
+          text: `Akses AI ditolak (${lastStatus}): ${lastErrorMessage}`,
           actions: [],
         };
       }
       if (lastStatus === 429) {
         return {
           text: 'Batas kuota / permintaan terlalu banyak (429). Coba lagi beberapa saat lagi.',
+          actions: [],
+        };
+      }
+      if (lastStatus === 404 && !lastErrorMessage) {
+        return {
+          text: 'Fitur AI tidak tersedia di server ini. Pastikan app sudah di-deploy dengan endpoint /api/gemini.',
           actions: [],
         };
       }
@@ -326,7 +362,7 @@ export async function sendChatMessage(
       contents.push({ role: 'user', parts: responseParts });
 
       const nextRes = await requestWithModel(activeModel, contents);
-      if (!nextRes.ok) {
+      if (!nextRes.ok || !nextRes.data) {
         return {
           text:
             executedActions.length > 0

@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+﻿import { useState, useRef, useEffect } from 'react';
 import { Send, Trash2, Loader2, Check } from 'lucide-react';
 import { useChatStore } from '../stores/useChatStore';
 import { sendChatMessage } from '../services/gemini';
@@ -11,7 +10,7 @@ const QUICK_QUESTIONS = [
 ];
 
 export default function ChatbotPage() {
-  const { messages, isLoading, apiKey, addMessage, setLoading, clearMessages } =
+  const { messages, isLoading, addMessage, setLoading, clearMessages } =
     useChatStore();
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -47,28 +46,6 @@ export default function ChatbotPage() {
       handleSend();
     }
   };
-
-  if (!apiKey) {
-    return (
-      <div className="page-container">
-        <h1 className="page-title">Chatbot</h1>
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-text-secondary mb-1">
-            Masukkan Gemini API key untuk mulai chat
-          </p>
-          <p className="text-sm text-text-tertiary mb-5">
-            API key disimpan lokal di browser kamu
-          </p>
-          <Link
-            to="/pengaturan"
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-          >
-            Buka Pengaturan
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex h-full flex-col">
@@ -118,34 +95,46 @@ export default function ChatbotPage() {
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[80%] rounded-md px-4 py-3 text-sm leading-relaxed ${
+                  className={`max-w-[85%] rounded-lg px-4 py-3 ${
                     msg.role === 'user'
                       ? 'bg-accent text-white'
-                      : 'bg-surface border border-border text-text-primary'
+                      : 'border border-border bg-surface text-text-primary'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
                   {msg.actions && msg.actions.length > 0 && (
-                    <ul className="mt-3 space-y-1 border-t border-border pt-2.5 text-xs text-text-secondary">
-                      {msg.actions.map((action, idx) => (
-                        <li key={idx} className="flex items-center gap-1.5">
-                          <Check size={13} className="shrink-0 text-accent" />
-                          <span>{action}</span>
-                        </li>
+                    <div className="mb-2 flex flex-wrap gap-1.5">
+                      {msg.actions.map((action, index) => (
+                        <span
+                          key={`${msg.id}-action-${index}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-secondary px-2 py-0.5 text-[10px] font-medium text-text-secondary"
+                        >
+                          <Check size={10} className="text-accent" />
+                          {action}
+                        </span>
                       ))}
-                    </ul>
+                    </div>
                   )}
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                    {msg.content}
+                  </p>
                 </div>
               </div>
             ))}
+
             {isLoading && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm text-text-tertiary">
-                  <Loader2 size={14} className="animate-spin" />
-                  Mengetik...
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-3">
+                  <Loader2
+                    size={14}
+                    className="animate-spin text-text-tertiary"
+                  />
+                  <span className="text-sm text-text-tertiary">
+                    Memproses...
+                  </span>
                 </div>
               </div>
             )}
+
             <div ref={messagesEndRef} />
           </div>
         )}
@@ -153,7 +142,7 @@ export default function ChatbotPage() {
 
       {/* Input */}
       <div className="border-t border-border px-6 py-4">
-        <div className="mx-auto flex max-w-2xl items-center gap-3">
+        <div className="mx-auto flex max-w-2xl gap-3">
           <input
             ref={inputRef}
             type="text"
@@ -162,14 +151,14 @@ export default function ChatbotPage() {
             onKeyDown={handleKeyDown}
             placeholder="Tulis pesan..."
             disabled={isLoading}
-            className="flex-1 rounded-md border border-border bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+            className="flex-1 rounded-md border border-border px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-tertiary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
           />
           <button
             onClick={() => handleSend()}
             disabled={!input.trim() || isLoading}
-            className="flex h-10 w-10 items-center justify-center rounded-md bg-accent text-white transition-colors hover:bg-accent-hover disabled:opacity-40"
+            className="rounded-md bg-accent px-3.5 py-2.5 text-white transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Send size={16} />
+            <Send size={18} />
           </button>
         </div>
       </div>

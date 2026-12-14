@@ -1,4 +1,4 @@
-# Nabung
+﻿# Nabung
 
 Aplikasi keuangan pribadi: catat transaksi, atur anggaran, wishlist, dan chat dengan asisten AI.
 
@@ -80,7 +80,7 @@ diunggah ke cloud. Saat HP bergabung, datanya digabung dengan data cloud.
   berdasarkan `id`, jadi perubahan dari dua perangkat tidak saling menimpa.
 - Penghapusan dicatat sebagai *tombstone* supaya item yang dihapus tidak
   muncul lagi dari perangkat lain.
-- Chat dan Gemini API key **tidak** ikut disinkronkan.
+- Chat **tidak** ikut disinkronkan (riwayat chat tetap lokal per perangkat).
 - Kode sinkron adalah kunci akses. Simpan baik-baik dan jangan dibagikan —
   siapa pun yang punya kode bisa melihat dan mengubah data.
 
@@ -90,8 +90,23 @@ diunggah ke cloud. Saat HP bergabung, datanya digabung dengan data cloud.
 menjadi rahasia adalah **kode sinkron**. Jangan gunakan `service_role key`
 di aplikasi frontend.
 
+## Chatbot AI (Gemini)
+
+Agar orang lain bisa langsung pakai chatbot tanpa memasukkan API key sendiri,
+set environment variable **server-side** di Vercel (bukan `VITE_`):
+
+- `GEMINI_API_KEY` = API key Gemini kamu (dari https://aistudio.google.com/apikey)
+
+Tambahkan di **Vercel → Project → Settings → Environment Variables** (Production
+/ Preview sesuai kebutuhan), lalu redeploy. Aplikasi akan memanggil endpoint
+`/api/gemini` di sisi server sehingga key tidak terekspos ke browser.
+
 ## Deploy ke Vercel
 
-Project ini sudah punya `vercel.json` (SPA rewrite). Setelah repo terhubung
-ke Vercel, setiap push ke `main` akan otomatis deploy. Jangan lupa menambahkan
-`VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di environment Vercel.
+Project ini sudah punya `vercel.json` (SPA rewrite, dengan pengecualian `/api/*`).
+Setelah repo terhubung ke Vercel, setiap push ke `main` akan otomatis deploy.
+
+Environment variables yang dipakai:
+- `VITE_SUPABASE_URL` (wajib untuk sinkron)
+- `VITE_SUPABASE_ANON_KEY` (wajib untuk sinkron)
+- `GEMINI_API_KEY` (opsional tapi direkomendasikan; agar AI langsung bisa dipakai semua orang)
