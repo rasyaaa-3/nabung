@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { WishlistItem } from '../types';
 import { generateId } from '../utils/format';
+import { recordDeletion } from '../services/syncTombstones';
 
 interface WishlistState {
   items: WishlistItem[];
@@ -20,11 +21,13 @@ export const useWishlistStore = create<WishlistState>()(
       items: [],
 
       addItem: (item) => {
+        const now = Date.now();
         const newItem: WishlistItem = {
           ...item,
           id: generateId(),
           purchased: false,
-          createdAt: Date.now(),
+          createdAt: now,
+          updatedAt: now,
         };
         set((state) => ({
           items: [newItem, ...state.items],
@@ -34,12 +37,15 @@ export const useWishlistStore = create<WishlistState>()(
       updateItem: (id, updates) => {
         set((state) => ({
           items: state.items.map((item) =>
-            item.id === id ? { ...item, ...updates } : item
+            item.id === id
+              ? { ...item, ...updates, updatedAt: Date.now() }
+              : item
           ),
         }));
       },
 
       deleteItem: (id) => {
+        recordDeletion('wishlist', id);
         set((state) => ({
           items: state.items.filter((item) => item.id !== id),
         }));
@@ -48,7 +54,9 @@ export const useWishlistStore = create<WishlistState>()(
       markPurchased: (id) => {
         set((state) => ({
           items: state.items.map((item) =>
-            item.id === id ? { ...item, purchased: true } : item
+            item.id === id
+              ? { ...item, purchased: true, updatedAt: Date.now() }
+              : item
           ),
         }));
       },

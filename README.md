@@ -1,32 +1,97 @@
-# React + TypeScript + Vite
+# Nabung
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplikasi keuangan pribadi: catat transaksi, atur anggaran, wishlist, dan chat dengan asisten AI.
 
-Currently, two official plugins are available:
+Dibuat dengan React + TypeScript + Vite + Tailwind CSS. Data disimpan di browser (localStorage), dan bisa disinkronkan antar perangkat lewat Supabase.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Menjalankan di laptop
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Buka `http://localhost:5175`.
+
+Perintah lain:
+
+```bash
+npm run build    # build production
+npm run preview  # cek hasil build
+npm run lint     # oxlint
+```
+
+## Sinkronisasi laptop ↔ HP
+
+Tujuannya: data di laptop dan HP jadi satu. Caranya pakai Supabase (database gratis).
+
+### 1. Buat project Supabase
+
+1. Buka [supabase.com](https://supabase.com) → daftar / login.
+2. Klik **New project**, isi nama dan password, tunggu sampai project siap.
+
+### 2. Buat tabel sinkron
+
+1. Di dashboard Supabase, buka **SQL Editor** → **New query**.
+2. Tempel seluruh isi file [`supabase/schema.sql`](supabase/schema.sql).
+3. Klik **Run**. Pastikan tidak ada error.
+
+### 3. Ambil kredensial
+
+Buka **Project Settings** → **API**, catat:
+
+- **Project URL** → isi ke `VITE_SUPABASE_URL`
+- **anon public key** → isi ke `VITE_SUPABASE_ANON_KEY`
+
+### 4. Isi environment variable
+
+Untuk development di laptop, buat file `.env` (salin dari `.env.example`):
+
+```bash
+cp .env.example .env
+```
+
+Lalu isi:
+
+```env
+VITE_SUPABASE_URL=https://xxxxxxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOi...
+```
+
+Restart `npm run dev` setelah mengubah `.env`.
+
+Kalau aplikasi sudah di-deploy ke Vercel, tambahkan dua variable yang sama di
+**Vercel → Project → Settings → Environment Variables**, lalu redeploy.
+
+### 5. Hubungkan laptop dan HP
+
+1. Buka aplikasi → **Pengaturan** → **Sinkronisasi Perangkat**.
+2. Di laptop, klik **Buat kode sinkron**. Kode akan muncul (contoh `ABCD EFGH JKLM`).
+3. Buka aplikasi yang sama di HP → **Pengaturan** → tempel kode tadi → **Hubungkan**.
+4. Selesai. Perubahan di satu perangkat otomatis muncul di perangkat lain
+   (langsung saat aplikasi difokuskan, dan maksimal ~60 detik kemudian).
+
+Data lama yang sudah ada di laptop tetap aman: saat kode dibuat, data lokal
+diunggah ke cloud. Saat HP bergabung, datanya digabung dengan data cloud.
+
+### Cara kerja singkat
+
+- Setiap transaksi/anggaran/wishlist punya `updatedAt` dan digabung per item
+  berdasarkan `id`, jadi perubahan dari dua perangkat tidak saling menimpa.
+- Penghapusan dicatat sebagai *tombstone* supaya item yang dihapus tidak
+  muncul lagi dari perangkat lain.
+- Chat dan Gemini API key **tidak** ikut disinkronkan.
+- Kode sinkron adalah kunci akses. Simpan baik-baik dan jangan dibagikan —
+  siapa pun yang punya kode bisa melihat dan mengubah data.
+
+### Catatan keamanan
+
+`anon key` Supabase memang aman dipublikasikan (selama RLS aktif). Yang
+menjadi rahasia adalah **kode sinkron**. Jangan gunakan `service_role key`
+di aplikasi frontend.
+
+## Deploy ke Vercel
+
+Project ini sudah punya `vercel.json` (SPA rewrite). Setelah repo terhubung
+ke Vercel, setiap push ke `main` akan otomatis deploy. Jangan lupa menambahkan
+`VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` di environment Vercel.

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Budget } from '../types';
 import { generateId, getCurrentMonth } from '../utils/format';
+import { recordDeletion } from '../services/syncTombstones';
 
 interface BudgetState {
   budgets: Budget[];
@@ -25,7 +26,7 @@ export const useBudgetStore = create<BudgetState>()(
         if (existing) {
           set((state) => ({
             budgets: state.budgets.map((b) =>
-              b.id === existing.id ? { ...b, limit } : b
+              b.id === existing.id ? { ...b, limit, updatedAt: Date.now() } : b
             ),
           }));
         } else {
@@ -34,6 +35,7 @@ export const useBudgetStore = create<BudgetState>()(
             category: category as Budget['category'],
             limit,
             month: targetMonth,
+            updatedAt: Date.now(),
           };
           set((state) => ({
             budgets: [...state.budgets, newBudget],
@@ -54,6 +56,7 @@ export const useBudgetStore = create<BudgetState>()(
       },
 
       deleteBudget: (id) => {
+        recordDeletion('budgets', id);
         set((state) => ({
           budgets: state.budgets.filter((b) => b.id !== id),
         }));

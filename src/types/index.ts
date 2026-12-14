@@ -26,6 +26,7 @@ export interface Transaction {
   note: string;
   date: string; // ISO date string YYYY-MM-DD
   createdAt: number; // timestamp
+  updatedAt?: number; // timestamp, dipakai untuk sinkronisasi
 }
 
 // === Budget Types ===
@@ -35,6 +36,7 @@ export interface Budget {
   category: ExpenseCategory;
   limit: number;
   month: string; // YYYY-MM
+  updatedAt?: number; // timestamp, dipakai untuk sinkronisasi
 }
 
 export interface SavingsGoal {
@@ -60,6 +62,7 @@ export interface WishlistItem {
   note?: string;
   purchased: boolean;
   createdAt: number;
+  updatedAt?: number; // timestamp, dipakai untuk sinkronisasi
 }
 
 // === Chat Types ===

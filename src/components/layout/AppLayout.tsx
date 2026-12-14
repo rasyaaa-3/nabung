@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Settings,
 } from 'lucide-react';
+import { useSyncStore } from '../../stores/useSyncStore';
 
 const NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -18,6 +19,8 @@ const NAV_ITEMS = [
 ];
 
 export default function AppLayout() {
+  const syncEnabled = useSyncStore((state) => state.enabled);
+
   return (
     <div className="flex h-screen overflow-hidden">
       {/* Sidebar */}
@@ -53,7 +56,9 @@ export default function AppLayout() {
 
         <div className="border-t border-border px-5 py-4">
           <p className="text-xs text-text-tertiary">
-            Data tersimpan di browser
+            {syncEnabled
+              ? 'Data tersinkron antar perangkat'
+              : 'Data tersimpan di browser'}
           </p>
         </div>
       </aside>

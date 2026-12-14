@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Transaction } from '../types';
 import { generateId, getCurrentMonth } from '../utils/format';
+import { recordDeletion } from '../services/syncTombstones';
 
 interface TransactionState {
   transactions: Transaction[];
@@ -21,10 +22,12 @@ export const useTransactionStore = create<TransactionState>()(
       transactions: [],
 
       addTransaction: (tx) => {
+        const now = Date.now();
         const newTx: Transaction = {
           ...tx,
           id: generateId(),
-          createdAt: Date.now(),
+          createdAt: now,
+          updatedAt: now,
         };
         set((state) => ({
           transactions: [newTx, ...state.transactions],
@@ -34,12 +37,13 @@ export const useTransactionStore = create<TransactionState>()(
       updateTransaction: (id, updates) => {
         set((state) => ({
           transactions: state.transactions.map((tx) =>
-            tx.id === id ? { ...tx, ...updates } : tx
+            tx.id === id ? { ...tx, ...updates, updatedAt: Date.now() } : tx
           ),
         }));
       },
 
       deleteTransaction: (id) => {
+        recordDeletion('transactions', id);
         set((state) => ({
           transactions: state.transactions.filter((tx) => tx.id !== id),
         }));

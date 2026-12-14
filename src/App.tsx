@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
+import { startAutoSync } from './services/sync';
 import DashboardPage from './pages/DashboardPage';
 import TransactionPage from './pages/TransactionPage';
 import BudgetPage from './pages/BudgetPage';
@@ -8,6 +10,10 @@ import ChatbotPage from './pages/ChatbotPage';
 import SettingsPage from './pages/SettingsPage';
 
 export default function App() {
+  useEffect(() => {
+    startAutoSync();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
