@@ -32,3 +32,7 @@ create policy "nabung_sync_update"
   to anon, authenticated
   using (true)
   with check (true);
+
+-- Beri hak akses tabel ke role yang dipakai aplikasi (anon/authenticated).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.nabung_sync to anon, authenticated;

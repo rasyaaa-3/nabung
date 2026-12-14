@@ -251,7 +251,20 @@ function applySnapshot(snapshot: SyncSnapshot): void {
 }
 
 function describeError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const err = error as {
+    message?: unknown;
+    error_description?: unknown;
+    hint?: unknown;
+    details?: unknown;
+    code?: unknown;
+  } | null;
+
+  const message =
+    (typeof err?.message === 'string' && err.message) ||
+    (typeof err?.error_description === 'string' && err.error_description) ||
+    (error instanceof Error ? error.message : '') ||
+    (typeof error === 'string' ? error : '');
+
   const lower = message.toLowerCase();
 
   if (
@@ -268,6 +281,13 @@ function describeError(error: unknown): string {
     lower.includes('schema cache')
   ) {
     return 'Tabel sinkron belum dibuat di Supabase. Jalankan supabase/schema.sql dulu.';
+  }
+  if (
+    lower.includes('permission denied') ||
+    lower.includes('row-level security') ||
+    err?.code === '42501'
+  ) {
+    return 'Akses database ditolak. Pastikan schema Supabase terbaru sudah dijalankan (termasuk GRANT untuk anon/authenticated).';
   }
   if (lower.includes('invalid api key') || lower.includes('invalid jwt')) {
     return 'Kunci Supabase tidak valid. Periksa VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY.';
