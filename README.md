@@ -1,4 +1,4 @@
-﻿# Nabung
+# Nabung
 
 Aplikasi keuangan pribadi: catat transaksi, atur anggaran, wishlist, dan chat dengan asisten AI.
 

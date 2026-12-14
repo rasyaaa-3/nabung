@@ -1,4 +1,4 @@
-﻿export default async function handler(req, res) {
+export default async function handler(req, res) {
   // CORS / preflight (not strictly needed for same-origin, but harmless)
   if (req.method === 'OPTIONS') {
     res.status(204).end();

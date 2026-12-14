@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Send, Trash2, Loader2, Check } from 'lucide-react';
 import { useChatStore } from '../stores/useChatStore';
 import { sendChatMessage } from '../services/gemini';

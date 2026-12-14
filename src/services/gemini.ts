@@ -1,4 +1,4 @@
-﻿import { useBudgetStore } from '../stores/useBudgetStore';
+import { useBudgetStore } from '../stores/useBudgetStore';
 import { useChatStore } from '../stores/useChatStore';
 import { useTransactionStore } from '../stores/useTransactionStore';
 import { useWishlistStore } from '../stores/useWishlistStore';

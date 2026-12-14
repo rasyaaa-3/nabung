@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Check, Copy, RefreshCw, Smartphone } from 'lucide-react';
 import { useChatStore } from '../stores/useChatStore';
 import { useTransactionStore } from '../stores/useTransactionStore';
